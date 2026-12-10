@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby Days</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap');
+
+  :root {
+    --bg: #fbf6f2;
+    --surface: #ffffff;
+    --surface-raised: #fff8f4;
+    --ink: #2e2a33;
+    --ink-soft: #6c6570;
+    --ink-faint: #a69fab;
+    --accent: #e8927c;
+    --accent-ink: #c76a52;
+    --accent-soft: #fbe6de;
+    --blue: #7fa8d9;
+    --blue-soft: #e4edf8;
+    --green: #7fb88f;
+    --green-soft: #e4f2e8;
+    --purple: #a88fc9;
+    --purple-soft: #ede4f6;
+    --amber: #d9a441;
+    --amber-soft: #f7ecd4;
+    --line: #ece0d8;
+    --danger: #c25b4a;
+    --danger-soft: #f5e2dd;
+    --shadow: 0 1px 2px rgba(60,40,40,0.06), 0 4px 16px rgba(60,40,40,0.06);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#201c22;--surface:#2a2530;--surface-raised:#332c39;--ink:#f1ecf4;--ink-soft:#b3a9bb;--ink-faint:#7b7185;--accent:#ef9a82;--accent-ink:#f5b7a4;--accent-soft:#3e2c2c;--blue:#8fb3e0;--blue-soft:#283446;--green:#8fc49d;--green-soft:#28382c;--purple:#b89ed6;--purple-soft:#362c42;--amber:#e3b65c;--amber-soft:#3a3222;--line:#423a49;--danger:#e08e7c;--danger-soft:#3e2c2a;--shadow:0 1px 2px rgba(0,0,0,0.3),0 4px 20px rgba(0,0,0,0.35); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { color: var(--ink); font-family: 'Nunito', system-ui, sans-serif; font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 14px 90px; }
+  h1, h2, h3 { font-family: 'Quicksand', system-ui, sans-serif; margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; }
+
+  /* lock */
+  #lockOverlay { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .lock-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 24px; max-width: 320px; width: 100%; text-align: center; }
+  .lock-card h2 { font-size: 20px; margin-bottom: 6px; }
+  .lock-card p { font-size: 13px; color: var(--ink-soft); margin: 0 0 16px; }
+  .lock-card input { width: 100%; text-align: center; font-size: 20px; letter-spacing: 0.08em; background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 10px; font-family: inherit; margin-bottom: 10px; }
+  .lock-card input:focus { outline: none; border-color: var(--accent); }
+  .lock-card button.primary { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .lock-card button.primary:hover { background: var(--accent-ink); }
+  .lock-card .lock-err { font-size: 12px; color: var(--danger); min-height: 16px; margin-top: 8px; }
+  #app { display: none; }
+
+  /* header */
+  .masthead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+  .masthead h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--accent-ink); }
+  .child-switcher { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .child-chip { flex: none; display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 100px; padding: 6px 12px 6px 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .child-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+  .child-chip .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .child-chip.add { color: var(--ink-faint); font-weight: 700; }
+
+  /* age/stats bar */
+  .stat-bar { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin: 14px 0; }
+  .stat-bar .age { font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-tile { text-align: center; background: var(--surface-raised); border-radius: 12px; padding: 10px 6px; }
+  .stat-tile .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); }
+  .stat-tile .val { font-family: 'Quicksand', sans-serif; font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+  /* quick actions */
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .quick-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 4px; cursor: pointer; }
+  .quick-btn .ic { font-size: 22px; }
+  .quick-btn .lbl { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+  .quick-btn.live { background: var(--accent); border-color: var(--accent); }
+  .quick-btn.live .lbl, .quick-btn.live .ic { color: #fff; }
+
+  /* panels */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
+  .panel h3 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .panel-close { margin-left: auto; background: none; border: none; color: var(--ink-faint); font-size: 16px; cursor: pointer; }
+  .field-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .field-row input, .field-row select { background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink); border-radius: 9px; padding: 9px 10px; font-family: inherit; font-size: 14px; flex: 1; min-width: 90px; }
+  .field-row input:focus, .field-row select:focus { outline: none; border-color: var(--accent); }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 70px; background: var(--surface-raised); border: 1px solid var(--line); color: var(--ink-soft); border-radius: 9px; padding: 9px 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .seg button.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .btn:hover { background: var(--accent-ink); }
+  .btn.ghost { background: var(--surface-raised); color: var(--ink-soft); border: 1px solid var(--line); }
+  .btn.danger { background: var(--danger); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* timeline */
+  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; overflow-x: auto; }
+  .tab { flex: none; background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft); border-radius: 100px; padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .tab.sel { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .day-list { display: flex; flex-direction: column; gap: 8px; }
+  .day-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .day-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; user-select: none; }
+  .day-head:hover { background: var(--surface-raised); }
+  .day-date { display: flex; flex-direction: column; align-items: center; width: 42px; flex: none; }
+  .day-date .dow { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); }
+  .day-date .dom { font-family: 'Quicksand', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.1; }
+  .day-info { flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink-soft); }
+  .chev { flex: none; color: var(--ink-faint); transition: transform .15s; font-size: 12px; }
+  .day-card.open .chev { transform: rotate(90deg); }
+  .day-body { display: none; border-top: 1px solid var(--line); padding: 8px 16px 12px; }
+  .day-card.open .day-body { display: block; }
+  .ev-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ev-row:last-child { border-bottom: none; }
+  .ev-ic { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; font-size: 15px; }
+  .ev-desc { flex: 1; min-width: 0; }
+  .ev-desc .d { font-weight: 700; font-size: 13.5px; }
+  .ev-desc .meta { font-size: 11.5px; color: var(--ink-faint); margin-top: 1px; }
+  .ev-time { font-size: 12px; color: var(--ink-faint); flex: none; }
+  .ev-del { flex: none; background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 15px; padding: 2px 4px; }
+  .ev-del:hover { color: var(--danger); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-faint); font-size: 13px; }
+
+  /* growth table */
+  .g-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .g-table th { text-align: left; color: var(--ink-faint); font-size: 11px; text-transform: uppercase; padding: 4px 6px; }
+  .g-table td { padding: 8px 6px; border-top: 1px solid var(--line); }
+  .g-table td.num { text-align: right; font-weight: 700; }
+
+  .sync-note { text-align: center; font-size: 12px; color: var(--ink-faint); margin-top: 18px; }
+  .sync-note.err { color: var(--danger); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(30,20,20,0.4); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-backdrop.show { display: flex; }
+</style>
+</head>
+<body>
+
+<div id="lockOverlay">
+  <div class="lock-card">
+    <h2>👶 Baby Days</h2>
+    <p>Enter the family passcode to continue</p>
+    <input id="lockInput" type="password" inputmode="numeric" placeholder="Passcode" autocomplete="off">
+    <button class="primary" id="lockBtn">Unlock</button>
+    <div class="lock-err" id="lockErr"></div>
+  </div>
+</div>
+
+<div id="app">
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>👶 Baby Days</h1>
+  </div>
+
+  <div class="child-switcher" id="childSwitcher"></div>
+
+  <div class="stat-bar" id="statBar"></div>
+
+  <div class="quick-grid" id="quickGrid"></div>
+
+  <div id="formHost"></div>
+
+  <div class="tabs" id="viewTabs">
+    <button class="tab sel" data-view="timeline">Timeline</button>
+    <button class="tab" data-view="growth">Growth</button>
+    <button class="tab" data-view="milestones">Milestones</button>
+  </div>
+
+  <div id="viewHost"></div>
+
+  <div class="sync-note" id="syncNote"></div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+
+var SUPABASE_URL = "https://hqpivwssvyebairhzcou.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_CeIRYG6fG0C14uXoYykAbg_hBXSgQr9";
+var PASSCODE_HASH = "0ebf8b86662286b2aaa95b5f1a8ce0de1db15f6a3fd3c04a70ad6b3b62ff2a40";
+var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function sha256Hex(str) {
+  var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+}
+
+function unlockApp() {
+  document.getElementById("lockOverlay").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  boot();
+}
+
+(function initLock(){
+  var saved = localStorage.getItem("bd_unlocked");
+  if (saved === PASSCODE_HASH) { unlockApp(); return; }
+  var input = document.getElementById("lockInput");
+  var err = document.getElementById("lockErr");
+  async function tryUnlock() {
+    var hash = await sha256Hex(input.value || "");
+    if (hash === PASSCODE_HASH) {
+      localStorage.setItem("bd_unlocked", hash);
+      unlockApp();
+    } else {
+      err.textContent = "Wrong passcode — try again.";
+      input.value = "";
+    }
+  }
+  document.getElementById("lockBtn").addEventListener("click", tryUnlock);
+  input.addEventListener("keydown", function(e){ if (e.key === "Enter") tryUnlock(); });
+})();
+
+/* ---------------- app state ---------------- */
+var STATE = {
+  children: [],
+  activeChildId: null,
+  view: "timeline",
+  liveFeed: null,   // {type, started_at, side}
+  liveSleep: null,  // {started_at}
+  rows: { feedings: [], sleep: [], diapers: [], growth: [], milestones: [] }
+};
+
+var CHILD_COLORS = ["#e8927c","#7fa8d9","#7fb88f","#a88fc9","#d9a441"];
+
+function qs(sel, root) { return (root||document).querySelector(sel); }
+function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function fmtTime(d) { return new Date(d).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+function fmtDateKey(d) { var x = new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+function fmtDur(mins) {
+  mins = Math.round(mins);
+  if (mins < 60) return mins + "m";
+  var h = Math.floor(mins/60), m = mins%60;
+  return h + "h " + (m ? m+"m" : "");
+}
+function timeAgo(d) {
+  if (!d) return "—";
+  var diffMin = Math.max(0, Math.round((Date.now() - new Date(d).getTime())/60000));
+  if (diffMin < 60) return diffMin + "m ago";
+  var h = Math.floor(diffMin/60), m = diffMin%60;
+  return h + "h " + m + "m ago";
+}
+function setSyncNote(msg, isErr) {
+  var n = document.getElementById("syncNote");
+  n.textContent = msg || "";
+  n.className = "sync-note" + (isErr ? " err" : "");
+}
+
+/* ---------------- boot & data load ---------------- */
+async function boot() {
+  await loadChildren();
+  renderChildSwitcher();
+  if (!STATE.activeChildId && STATE.children.length) STATE.activeChildId = STATE.children[0].id;
+  if (STATE.activeChildId) await loadChildData();
+  renderAll();
+  setInterval(renderStatBarOnly, 15000);
+}
+
+async function loadChildren() {
+  var res = await sb.from("babytracker_children").select("*").order("created_at", {ascending:true});
+  if (res.error) { setSyncNote("Sync error: " + res.error.message, true); return; }
+  STATE.children = res.data || [];
+}
+
+async function loadChildData() {
+  var cid = STATE.activeChildId;
+  if (!cid) return;
+  setSyncNote("Syncing…");
+  var [f, s, d, g, m] = await Promise.all([
+    sb.from("babytracker_feedings").select("*").eq("child_id", cid).order("started_at", {ascending:false}).limit(300),
+    sb.from("babytracker_sleep").select("*").eq("child_id", cid).order("started_at", {ascending:false}).limit(300),
+    sb.from("babytracker_diapers").select("*").eq("child_id", cid).order("occurred_at", {ascending:false}).limit(300),
+    sb.from("babytracker_growth").select("*").eq("child_id", cid).order("measured_at", {ascending:true}).limit(300),
+    sb.from("babytracker_milestones").select("*").eq("child_id", cid).order("occurred_at", {ascending:false}).limit(300)
+  ]);
+  var errs = [f,s,d,g,m].filter(function(r){ return r.error; });
+  if (errs.length) { setSyncNote("Sync error: " + errs[0].error.message, true); }
+  else { setSyncNote(""); }
+  STATE.rows.feedings = f.data || [];
+  STATE.rows.sleep = s.data || [];
+  STATE.rows.diapers = d.data || [];
+  STATE.rows.growth = g.data || [];
+  STATE.rows.milestones = m.data || [];
+  STATE.liveFeed = (STATE.rows.feedings.find(function(r){ return !r.ended_at && r.type === "breast"; })) || null;
+  STATE.liveSleep = (STATE.rows.sleep.find(function(r){ return !r.ended_at; })) || null;
+}
+
+function renderAll() {
+  renderChildSwitcher();
+  renderStatBar();
+  renderQuickGrid();
+  renderFormHost();
+  renderViewHost();
+}
+
+/* ---------------- children ---------------- */
+function renderChildSwitcher() {
+  var host = document.getElementById("childSwitcher");
+  host.innerHTML = "";
+  STATE.children.forEach(function(c, i){
+    var chip = el("div", "child-chip" + (c.id === STATE.activeChildId ? " active" : ""));
+    chip.appendChild(el("div","dot")).style.background = c.color || CHILD_COLORS[i % CHILD_COLORS.length];
+    chip.appendChild(el("span", null, c.name));
+    chip.addEventListener("click", async function(){
+      STATE.activeChildId = c.id;
+      await loadChildData();
+      renderAll();
+    });
+    host.appendChild(chip);
+  });
+  var addChip = el("div", "child-chip add", "<span>+ Add child</span>");
+  addChip.addEventListener("click", showAddChildForm);
+  host.appendChild(addChip);
+}
+
+function showAddChildForm() {
+  var host = document.getElementById("formHost");
+  host.innerHTML = "";
+  var p = el("div", "panel");
+  p.innerHTML = '<h3>Add a child<button class="panel-close">✕</button></h3>';
+  qs(".panel-close", p).addEventListener("click", function(){ host.innerHTML = ""; });
+  var row1 = el("div","field-row");
+  var nameInput = el("input"); nameInput.placeholder = "Name"; nameInput.setAttribute("type","text");
+  var dobInput = el("input"); dobInput.setAttribute("type","date");
+  row1.appendChild(nameInput); row1.appendChild(dobInput);
+  p.appendChild(row1);
+  var btn = el("button", "btn", "Add child");
+  btn.addEventListener("click", async function(){
+    if (!nameInput.value.trim()) return;
+    btn.disabled = true;
+    var color = CHILD_COLORS[STATE.children.length % CHILD_COLORS.length];
+    var res = await sb.from("babytracker_children").insert({ name: nameInput.value.trim(), birth_date: dobInput.value || null, color: color }).select().single();
+    if (res.error) { setSyncNote("Error: " + res.error.message, true); btn.disabled = false; return; }
+    STATE.children.push(res.data);
+    STATE.activeChildId = res.data.id;
+    host.innerHTML = "";
+    await loadChildData();
+    renderAll();
+  });
+  p.appendChild(btn);
+  host.appendChild(p);
+}
+
+/* ---------------- stat bar ---------------- */
+function getActiveChild() { return STATE.children.find(function(c){ return c.id === STATE.activeChildId; }); }
+
+function ageString(birthDate) {
+  if (!birthDate) return "";
+  var b = new Date(birthDate + "T00:00:00");
+  var now = new Date();
+  var days = Math.floor((now - b) / 86400000);
+  if (days < 0) return "not born yet";
+  if (days < 14) return days + " day" + (days===1?"":"s") + " old";
+  if (days < 60) return Math.floor(days/7) + " weeks old";
+  var months = Math.floor(days/30.44);
+  if (months < 24) return months + " month" + (months===1?"":"s") + " old";
+  return (months/12).toFixed(1) + " years old";
+}
+
+function renderStatBar() {
+  var host = document.getElementById("statBar");
+  host.innerHTML = "";
+  var c = getActiveChild();
+  if (!c) { host.innerHTML = '<div class="empty-state">Add a child to get started.</div>'; return; }
+  host.appendChild(el("div","age", ageString(c.birth_date)));
+  var row = el("div","stat-row");
+  var lastFeed = STATE.rows.feedings.filter(function(r){return r.ended_at||r.type!=="breast";})[0] || STATE.rows.feedings[0];
+  var lastSleepEnded = STATE.rows.sleep.find(function(r){ return r.ended_at; });
+  var lastDiaper = STATE.rows.diapers[0];
+  row.appendChild(statTile("Last feed", lastFeed ? timeAgo(lastFeed.started_at) : "—"));
+  row.appendChild(statTile("Last sleep", STATE.liveSleep ? "sleeping…" : (lastSleepEnded ? timeAgo(lastSleepEnded.ended_at) : "—")));
+  row.appendChild(statTile("Last diaper", lastDiaper ? timeAgo(lastDiaper.occurred_at) : "—"));
+  host.appendChild(row);
+}
+function renderStatBarOnly() { if (STATE.activeChildId) renderStatBar(); }
+function statTile(lbl, val) {
+  var t = el("div","stat-tile");
+  t.appendChild(el("div","lbl", lbl));
+  t.appendChild(el("div","val num", val));
+  return t;
+}
+
+/* ---------------- quick actions ---------------- */
+function renderQuickGrid() {
+  var host = document.getElementById("quickGrid");
+  host.innerHTML = "";
+  if (!STATE.activeChildId) return;
+  var actions = [
+    { key:"feed", ic:"🍼", lbl:"Feeding", live: !!STATE.liveFeed },
+    { key:"sleep", ic:"😴", lbl: STATE.liveSleep ? "Wake up" : "Sleep", live: !!STATE.liveSleep },
+    { key:"diaper", ic:"🧷", lbl:"Diaper" },
+    { key:"growth", ic:"📏", lbl:"Growth" }
+  ];
+  actions.forEach(function(a){
+    var b = el("div","quick-btn" + (a.live ? " live" : ""));
+    b.appendChild(el("div","ic", a.ic));
+    b.appendChild(el("div","lbl", a.lbl));
+    b.addEventListener("click", function(){ openQuickForm(a.key); });
+    host.appendChild(b);
+  });
+}
+
+function closeForm() { document.getElementById("formHost").innerHTML = ""; }
+
+function openQuickForm(key) {
+  if (key === "sleep" && STATE.liveSleep) { endSleep(); return; }
+  var host = document.getElementById("formHost");
+  host.innerHTML = "";
+  var p = el("div","panel");
+  if (key === "feed") p.appendChild(buildFeedForm());
+  else if (key === "sleep") p.appendChild(buildSleepForm());
+  else if (key === "diaper") p.appendChild(buildDiaperForm());
+  else if (key === "growth") p.appendChild(buildGrowthForm());
+  host.appendChild(p);
+}
+
+function panelHeader(title) {
+  var h = el("h3", null, title);
+  var x = el("button", "panel-close", "✕");
+  x.addEventListener("click", closeForm);
+  h.appendChild(x);
+  return h;
+}
+
+function buildFeedForm() {
+  var wrap = el("div");
+  wrap.appendChild(panelHeader("Log a feeding"));
+  var type = "breast", side = "left";
+  var seg = el("div","seg");
+  ["breast","bottle","solid"].forEach(function(t){
+    var b = el("button", t===type ? "sel" : "", t[0].toUpperCase()+t.slice(1));
+    b.addEventListener("click", function(){ type = t; renderBody(); });
+    seg.appendChild(b);
+  });
+  wrap.appendChild(seg);
+  var bodyHost = el("div");
+  wrap.appendChild(bodyHost);
+
+  function renderBody() {
+    Array.from(seg.children).forEach(function(b,i){ b.className = (["breast","bottle","solid"][i]===type) ? "sel" : ""; });
+    bodyHost.innerHTML = "";
+    if (type === "breast") {
+      var sideSeg = el("div","seg");
+      ["left","right","both"].forEach(function(s){
+        var b = el("button", s===side?"sel":"", s[0].toUpperCase()+s.slice(1));
+        b.addEventListener("click", function(){ side = s; Array.from(sideSeg.children).forEach(function(bb,i){ bb.className = (["left","right","both"][i]===side)?"sel":""; }); });
+        sideSeg.appendChild(b);
+      });
+      bodyHost.appendChild(sideSeg);
+      var startBtn = el("button","btn", STATE.liveFeed ? "Stop timer" : "Start timer");
+      startBtn.style.marginTop = "10px";
+      startBtn.addEventListener("click", async function(){
+        if (STATE.liveFeed) { await endFeed(STATE.liveFeed); }
+        else { await startFeed(side); }
+        closeForm(); renderAll();
+      });
+      bodyHost.appendChild(startBtn);
+    } else if (type === "bottle") {
+      var row = el("div","field-row");
+      var amt = el("input"); amt.type="number"; amt.placeholder="Amount (ml)";
+      row.appendChild(amt);
+      bodyHost.appendChild(row);
+      var btn = el("button","btn","Save feeding");
+      btn.addEventListener("click", async function(){
+        await sb.from("babytracker_feedings").insert({ child_id: STATE.activeChildId, type:"bottle", amount_ml: amt.value ? Number(amt.value) : null, started_at: new Date().toISOString(), ended_at: new Date().toISOString() });
+        closeForm(); await loadChildData(); renderAll();
+      });
+      bodyHost.appendChild(btn);
+    } else {
+      var row2 = el("div","field-row");
+      var note = el("input"); note.placeholder = "What did they eat?";
+      row2.appendChild(note);
+      bodyHost.appendChild(row2);
+      var btn2 = el("button","btn","Save feeding");
+      btn2.addEventListener("click", async function(){
+        await sb.from("babytracker_feedings").insert({ child_id: STATE.activeChildId, type:"solid", notes: note.value || null, started_at: new Date().toISOString(), ended_at: new Date().toISOString() });
+        closeForm(); await loadChildData(); renderAll();
+      });
+      bodyHost.appendChild(btn2);
+    }
+  }
+  renderBody();
+  return wrap;
+}
+
+async function startFeed(side) {
+  var res = await sb.from("babytracker_feedings").insert({ child_id: STATE.activeChildId, type:"breast", side: side, started_at: new Date().toISOString() }).select().single();
+  if (!res.error) STATE.liveFeed = res.data;
+}
+async function endFeed(feed) {
+  var endedAt = new Date();
+  var mins = (endedAt - new Date(feed.started_at)) / 60000;
+  await sb.from("babytracker_feedings").update({ ended_at: endedAt.toISOString(), duration_min: Math.round(mins) }).eq("id", feed.id);
+  STATE.liveFeed = null;
+  await loadChildData();
+}
+
+function buildSleepForm() {
+  var wrap = el("div");
+  wrap.appendChild(panelHeader("Log sleep"));
+  var btn = el("button","btn","Start sleep timer");
+  btn.addEventListener("click", async function(){
+    var res = await sb.from("babytracker_sleep").insert({ child_id: STATE.activeChildId, started_at: new Date().toISOString() }).select().single();
+    if (!res.error) STATE.liveSleep = res.data;
+    closeForm(); renderAll();
+  });
+  wrap.appendChild(btn);
+  wrap.appendChild(el("div",null,"<div style='margin-top:10px;font-size:12px;color:var(--ink-faint)'>or log a past sleep below</div>"));
+  var row = el("div","field-row"); row.style.marginTop = "8px";
+  var startI = el("input"); startI.type="datetime-local";
+  var endI = el("input"); endI.type="datetime-local";
+  row.appendChild(startI); row.appendChild(endI);
+  wrap.appendChild(row);
+  var saveBtn = el("button","btn ghost","Save past sleep");
+  saveBtn.addEventListener("click", async function(){
+    if (!startI.value || !endI.value) return;
+    var s = new Date(startI.value), e = new Date(endI.value);
+    await sb.from("babytracker_sleep").insert({ child_id: STATE.activeChildId, started_at: s.toISOString(), ended_at: e.toISOString(), notes: null });
+    closeForm(); await loadChildData(); renderAll();
+  });
+  wrap.appendChild(saveBtn);
+  return wrap;
+}
+async function endSleep() {
+  if (!STATE.liveSleep) return;
+  await sb.from("babytracker_sleep").update({ ended_at: new Date().toISOString() }).eq("id", STATE.liveSleep.id);
+  STATE.liveSleep = null;
+  await loadChildData();
+  renderAll();
+}
+
+function buildDiaperForm() {
+  var wrap = el("div");
+  wrap.appendChild(panelHeader("Log a diaper"));
+  var seg = el("div","seg");
+  ["wet","dirty","mixed","dry"].forEach(function(t){
+    var b = el("button", "", t[0].toUpperCase()+t.slice(1));
+    b.addEventListener("click", async function(){
+      await sb.from("babytracker_diapers").insert({ child_id: STATE.activeChildId, type:t, occurred_at: new Date().toISOString() });
+      closeForm(); await loadChildData(); renderAll();
+    });
+    seg.appendChild(b);
+  });
+  wrap.appendChild(seg);
+  return wrap;
+}
+
+function buildGrowthForm() {
+  var wrap = el("div");
+  wrap.appendChild(panelHeader("Log growth"));
+  var row = el("div","field-row");
+  var w = el("input"); w.type="number"; w.step="0.01"; w.placeholder="Weight (kg)";
+  var h = el("input"); h.type="number"; h.step="0.1"; h.placeholder="Height (cm)";
+  var hd = el("input"); hd.type="number"; hd.step="0.1"; hd.placeholder="Head (cm)";
+  row.appendChild(w); row.appendChild(h); row.appendChild(hd);
+  wrap.appendChild(row);
+  var btn = el("button","btn","Save measurement");
+  btn.addEventListener("click", async function(){
+    await sb.from("babytracker_growth").insert({
+      child_id: STATE.activeChildId, measured_at: fmtDateKey(new Date()),
+      weight_kg: w.value ? Number(w.value) : null,
+      height_cm: h.value ? Number(h.value) : null,
+      head_cm: hd.value ? Number(hd.value) : null
+    });
+    closeForm(); await loadChildData(); renderAll();
+  });
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+function renderFormHost() { /* left blank unless a quick action opened it */ }
+
+/* ---------------- tabs / views ---------------- */
+document.getElementById("viewTabs").addEventListener("click", function(e){
+  var btn = e.target.closest(".tab");
+  if (!btn) return;
+  STATE.view = btn.dataset.view;
+  Array.from(document.querySelectorAll(".tab")).forEach(function(t){ t.classList.toggle("sel", t === btn); });
+  renderViewHost();
+});
+
+function renderViewHost() {
+  var host = document.getElementById("viewHost");
+  host.innerHTML = "";
+  if (!STATE.activeChildId) return;
+  if (STATE.view === "timeline") host.appendChild(renderTimeline());
+  else if (STATE.view === "growth") host.appendChild(renderGrowth());
+  else host.appendChild(renderMilestones());
+}
+
+var EV_META = {
+  feeding: { ic:"🍼", bg:"var(--blue-soft)" },
+  sleep: { ic:"😴", bg:"var(--purple-soft)" },
+  diaper: { ic:"🧷", bg:"var(--green-soft)" }
+};
+
+function buildTimelineEvents() {
+  var evs = [];
+  STATE.rows.feedings.forEach(function(r){
+    var desc = r.type === "breast" ? ("Breastfeeding (" + (r.side||"?") + ")" + (r.duration_min ? " · " + fmtDur(r.duration_min) : "")) :
+               r.type === "bottle" ? ("Bottle" + (r.amount_ml ? " · " + r.amount_ml + " ml" : "")) :
+               ("Solid food" + (r.notes ? " · " + r.notes : ""));
+    evs.push({ kind:"feeding", time: r.started_at, desc: desc, id: r.id, table:"babytracker_feedings" });
+  });
+  STATE.rows.sleep.forEach(function(r){
+    var dur = r.ended_at ? fmtDur((new Date(r.ended_at)-new Date(r.started_at))/60000) : "ongoing";
+    evs.push({ kind:"sleep", time: r.started_at, desc: "Sleep · " + dur, id: r.id, table:"babytracker_sleep" });
+  });
+  STATE.rows.diapers.forEach(function(r){
+    evs.push({ kind:"diaper", time: r.occurred_at, desc: "Diaper · " + r.type, id: r.id, table:"babytracker_diapers" });
+  });
+  evs.sort(function(a,b){ return new Date(b.time) - new Date(a.time); });
+  return evs;
+}
+
+function renderTimeline() {
+  var evs = buildTimelineEvents();
+  var wrap = el("div");
+  if (!evs.length) { wrap.appendChild(el("div","empty-state","No entries yet. Use the buttons above to log something.")); return wrap; }
+  var byDay = {};
+  evs.forEach(function(e){ var k = fmtDateKey(e.time); (byDay[k] = byDay[k]||[]).push(e); });
+  var keys = Object.keys(byDay).sort().reverse();
+  var list = el("div","day-list");
+  keys.forEach(function(k, idx){
+    var dayEvs = byDay[k];
+    var card = el("div","day-card" + (idx===0 ? " open" : ""));
+    var d = new Date(k + "T00:00:00");
+    var head = el("div","day-head");
+    var dateBox = el("div","day-date");
+    dateBox.appendChild(el("div","dow", d.toLocaleDateString([], {weekday:"short"})));
+    dateBox.appendChild(el("div","dom", d.getDate()));
+    head.appendChild(dateBox);
+    head.appendChild(el("div","day-info", dayEvs.length + " entries"));
+    head.appendChild(el("div","chev","▸"));
+    head.addEventListener("click", function(){ card.classList.toggle("open"); });
+    card.appendChild(head);
+    var body = el("div","day-body");
+    dayEvs.forEach(function(ev){
+      var row = el("div","ev-row");
+      var ic = el("div","ev-ic", EV_META[ev.kind].ic);
+      ic.style.background = EV_META[ev.kind].bg;
+      row.appendChild(ic);
+      var desc = el("div","ev-desc");
+      desc.appendChild(el("div","d", ev.desc));
+      row.appendChild(desc);
+      row.appendChild(el("div","ev-time", fmtTime(ev.time)));
+      var del = el("button","ev-del","✕");
+      del.addEventListener("click", async function(){
+        await sb.from(ev.table).delete().eq("id", ev.id);
+        await loadChildData(); renderAll();
+      });
+      row.appendChild(del);
+      body.appendChild(row);
+    });
+    card.appendChild(body);
+    list.appendChild(card);
+  });
+  wrap.appendChild(list);
+  return wrap;
+}
+
+function renderGrowth() {
+  var wrap = el("div");
+  var rows = STATE.rows.growth;
+  if (!rows.length) { wrap.appendChild(el("div","empty-state","No growth measurements yet.")); return wrap; }
+  var table = el("table","g-table");
+  table.innerHTML = "<tr><th>Date</th><th>Weight</th><th>Height</th><th>Head</th><th></th></tr>";
+  rows.slice().reverse().forEach(function(r){
+    var tr = el("tr");
+    tr.innerHTML = "<td>" + new Date(r.measured_at+"T00:00:00").toLocaleDateString() + "</td>" +
+      "<td class='num'>" + (r.weight_kg!=null ? r.weight_kg+" kg" : "—") + "</td>" +
+      "<td class='num'>" + (r.height_cm!=null ? r.height_cm+" cm" : "—") + "</td>" +
+      "<td class='num'>" + (r.head_cm!=null ? r.head_cm+" cm" : "—") + "</td>";
+    var tdDel = el("td"); var delBtn = el("button","ev-del","✕");
+    delBtn.addEventListener("click", async function(){ await sb.from("babytracker_growth").delete().eq("id", r.id); await loadChildData(); renderAll(); });
+    tdDel.appendChild(delBtn); tr.appendChild(tdDel);
+    table.appendChild(tr);
+  });
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function renderMilestones() {
+  var wrap = el("div");
+  var addRow = el("div","field-row");
+  var title = el("input"); title.placeholder = "Milestone (e.g. First smile)";
+  var date = el("input"); date.type = "date"; date.value = fmtDateKey(new Date());
+  addRow.appendChild(title); addRow.appendChild(date);
+  wrap.appendChild(addRow);
+  var btn = el("button","btn","Add milestone");
+  btn.style.marginBottom = "14px";
+  btn.addEventListener("click", async function(){
+    if (!title.value.trim()) return;
+    await sb.from("babytracker_milestones").insert({ child_id: STATE.activeChildId, title: title.value.trim(), occurred_at: date.value });
+    await loadChildData(); renderAll();
+  });
+  wrap.appendChild(btn);
+  var rows = STATE.rows.milestones;
+  if (!rows.length) { wrap.appendChild(el("div","empty-state","No milestones logged yet.")); return wrap; }
+  var list = el("div","day-list");
+  rows.forEach(function(r){
+    var row = el("div","panel");
+    row.style.display = "flex"; row.style.alignItems = "center"; row.style.gap = "10px"; row.style.padding = "12px 16px";
+    row.appendChild(el("div",null,"🏆"));
+    var desc = el("div"); desc.style.flex = "1";
+    desc.appendChild(el("div",null,"<b>"+escapeHtml(r.title)+"</b>"));
+    desc.appendChild(el("div",null,"<span style='font-size:12px;color:var(--ink-faint)'>"+new Date(r.occurred_at+"T00:00:00").toLocaleDateString()+"</span>"));
+    row.appendChild(desc);
+    var del = el("button","ev-del","✕");
+    del.addEventListener("click", async function(){ await sb.from("babytracker_milestones").delete().eq("id", r.id); await loadChildData(); renderAll(); });
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+  wrap.appendChild(list);
+  return wrap;
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+</script>
+</body>
+</html>
