@@ -302,6 +302,10 @@ function renderChildSwitcher() {
     var chip = el("div", "child-chip" + (c.id === STATE.activeChildId ? " active" : ""));
     chip.appendChild(el("div","dot")).style.background = c.color || CHILD_COLORS[i % CHILD_COLORS.length];
     chip.appendChild(el("span", null, c.name));
+    var editBtn = el("button", null, "✎");
+    editBtn.style.cssText = "background:none;border:none;cursor:pointer;color:inherit;opacity:.6;font-size:12px;padding:0 0 0 4px;";
+    editBtn.addEventListener("click", function(e){ e.stopPropagation(); showEditChildForm(c); });
+    chip.appendChild(editBtn);
     chip.addEventListener("click", async function(){
       STATE.activeChildId = c.id;
       await loadChildData();
@@ -339,6 +343,62 @@ function showAddChildForm() {
     renderAll();
   });
   p.appendChild(btn);
+  host.appendChild(p);
+}
+
+function showEditChildForm(c) {
+  var host = document.getElementById("formHost");
+  host.innerHTML = "";
+  var p = el("div", "panel");
+  p.appendChild(panelHeader("Edit " + c.name));
+  var row1 = el("div","field-row");
+  var nameInput = el("input"); nameInput.placeholder = "Name"; nameInput.setAttribute("type","text"); nameInput.value = c.name;
+  var dobInput = el("input"); dobInput.setAttribute("type","date"); dobInput.value = c.birth_date || "";
+  row1.appendChild(nameInput); row1.appendChild(dobInput);
+  p.appendChild(row1);
+  var saveBtn = el("button", "btn", "Save changes");
+  saveBtn.addEventListener("click", async function(){
+    if (!nameInput.value.trim()) return;
+    saveBtn.disabled = true;
+    var res = await sb.from("babytracker_children").update({ name: nameInput.value.trim(), birth_date: dobInput.value || null }).eq("id", c.id).select().single();
+    if (res.error) { setSyncNote("Error: " + res.error.message, true); saveBtn.disabled = false; return; }
+    var idx = STATE.children.findIndex(function(x){ return x.id === c.id; });
+    if (idx > -1) STATE.children[idx] = res.data;
+    host.innerHTML = "";
+    renderAll();
+  });
+  p.appendChild(saveBtn);
+
+  var delRow = el("div", null);
+  delRow.style.marginTop = "14px";
+  delRow.style.paddingTop = "14px";
+  delRow.style.borderTop = "1px dashed var(--line)";
+  var delBtn = el("button", "btn danger", "Remove " + c.name + "…");
+  delRow.appendChild(delBtn);
+  var confirmRow = el("div", null, "<p style='font-size:12.5px;color:var(--ink-soft);margin:10px 0;'>This permanently deletes " + escapeHtml(c.name) + " and all their feeding, sleep, diaper, growth and milestone records. This can't be undone.</p>");
+  confirmRow.style.display = "none";
+  var confirmBtn = el("button", "btn danger", "Yes, delete everything");
+  var cancelBtn = el("button", "btn ghost", "Cancel");
+  cancelBtn.style.marginLeft = "8px";
+  confirmRow.appendChild(confirmBtn);
+  confirmRow.appendChild(cancelBtn);
+  delRow.appendChild(confirmRow);
+  delBtn.addEventListener("click", function(){ delBtn.style.display = "none"; confirmRow.style.display = "block"; });
+  cancelBtn.addEventListener("click", function(){ confirmRow.style.display = "none"; delBtn.style.display = "inline-block"; });
+  confirmBtn.addEventListener("click", async function(){
+    confirmBtn.disabled = true;
+    var res = await sb.from("babytracker_children").delete().eq("id", c.id);
+    if (res.error) { setSyncNote("Error: " + res.error.message, true); confirmBtn.disabled = false; return; }
+    STATE.children = STATE.children.filter(function(x){ return x.id !== c.id; });
+    if (STATE.activeChildId === c.id) {
+      STATE.activeChildId = STATE.children.length ? STATE.children[0].id : null;
+    }
+    host.innerHTML = "";
+    if (STATE.activeChildId) await loadChildData();
+    else { STATE.rows = { feedings: [], sleep: [], diapers: [], growth: [], milestones: [] }; }
+    renderAll();
+  });
+  p.appendChild(delRow);
   host.appendChild(p);
 }
 
