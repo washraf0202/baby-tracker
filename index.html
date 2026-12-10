@@ -140,7 +140,7 @@
   <div class="lock-card">
     <h2>👶 Baby Days</h2>
     <p>Enter the family passcode to continue</p>
-    <input id="lockInput" type="password" placeholder="Passcode" autocomplete="off">
+    <input id="lockInput" type="password" inputmode="numeric" placeholder="Passcode" autocomplete="off">
     <button class="primary" id="lockBtn">Unlock</button>
     <div class="lock-err" id="lockErr"></div>
   </div>
@@ -179,7 +179,7 @@
 
 var SUPABASE_URL = "https://hqpivwssvyebairhzcou.supabase.co";
 var SUPABASE_ANON_KEY = "sb_publishable_CeIRYG6fG0C14uXoYykAbg_hBXSgQr9";
-var PASSCODE_HASH = "0ebf8b86662286b2aaa95b5f1a8ce0de1db15f6a3fd3c04a70ad6b3b62ff2a40";
+var PASSCODE_HASH = "9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0";
 var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 async function sha256Hex(str) {
